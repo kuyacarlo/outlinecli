@@ -38,7 +38,20 @@ class OutlineApp:
         return True
 
     def setup_configuration(self) -> bool:
-        """Configure Outline API credentials interactively.
+        """Configure Outline API credentials interactively via TUI.
+
+        Returns:
+            bool: True if configuration was successful, False otherwise.
+        """
+        self.config.load_servers()
+
+        if not self.config.servers:
+            return self._setup_first_server()
+
+        return self._setup_tui()
+
+    def _setup_first_server(self) -> bool:
+        """Set up the first server configuration.
 
         Returns:
             bool: True if configuration was successful, False otherwise.
@@ -57,16 +70,226 @@ class OutlineApp:
             self.ui.show_error("API key is required!")
             return False
 
-        self.config.save_config(base_url, api_key)
-        self.config.load_config()  # Reload to confirm
+        self.config.add_server("default", base_url, api_key, set_active=True)
+        self.config.load_config()
 
         if self.config.is_configured():
             self.ui.show_success("Configuration saved successfully!")
-            self.ui.show_config_status(True, base_url)
+            self.ui.show_config_status(True, base_url, "default")
             return True
         else:
             self.ui.show_error("Failed to save configuration!")
             return False
+
+    def _setup_tui(self) -> bool:
+        """Run the TUI for server management.
+
+        Returns:
+            bool: True if configuration was modified, False otherwise.
+        """
+        while True:
+            self.ui.console.print(
+                "\n[bold bright_blue]Server Management[/bold bright_blue]"
+            )
+            self.ui.console.print("1. ➕ Add a new server")
+            self.ui.console.print("2. ✏️  Edit existing server")
+            self.ui.console.print("3. 🗑️  Delete a server")
+            self.ui.console.print("4. ⭐ Set active server")
+            self.ui.console.print("5. 📋 List all servers")
+            self.ui.console.print("6. ❌ Exit")
+
+            choice = self.ui.prompt_for_text("Enter your choice (1-6)")
+
+            if choice == "1":
+                self._tui_add_server()
+            elif choice == "2":
+                self._tui_edit_server()
+            elif choice == "3":
+                self._tui_delete_server()
+            elif choice == "4":
+                self._tui_set_active()
+            elif choice == "5":
+                self._tui_list_servers()
+            elif choice == "6":
+                return True
+            else:
+                self.ui.show_warning(
+                    "Invalid choice. Please enter a number between 1-6."
+                )
+
+    def _tui_add_server(self) -> None:
+        """Add a new server via TUI."""
+        self.ui.console.print("\n[bold]➕ Add a new server[/bold]")
+
+        name = self.ui.prompt_for_server_name()
+        if not name:
+            self.ui.show_error("Server name is required!")
+            return
+
+        if name in self.config.servers:
+            if not self.ui.confirm_replace_server(name):
+                return
+
+        url = self.ui.prompt_for_text("Outline server URL")
+        api_key = self.ui.prompt_for_text("API key (from Outline settings)")
+
+        if not api_key:
+            self.ui.show_error("API key is required!")
+            return
+
+        set_active = self.ui.confirm_set_active(name)
+        self.config.add_server(name, url, api_key, set_active)
+        self.ui.show_success(f"Server '{name}' added successfully!")
+
+    def _tui_edit_server(self) -> None:
+        """Edit an existing server via TUI."""
+        servers = self.config.list_servers()
+        if not servers:
+            self.ui.show_warning("No servers configured.")
+            return
+
+        self.ui.console.print("\n[bold]✏️ Edit server[/bold]")
+        selected = self.ui.select_server_from_list(servers, "Select server to edit")
+        if not selected:
+            return
+
+        name = selected.get("name")
+        server = self.config.get_server(name)
+        if not server:
+            return
+
+        self.ui.console.print(f"\nEditing server: [cyan]{name}[/cyan]")
+        self.ui.console.print(f"Current URL: [dim]{server.get('url', '')}[/dim]")
+
+        url = self.ui.prompt_for_text(
+            "New URL (leave empty to keep current)", default=""
+        )
+        if url:
+            server["url"] = url
+
+        api_key = self.ui.prompt_for_text(
+            "New API key (leave empty to keep current)", default=""
+        )
+        if api_key:
+            server["api_key"] = api_key
+
+        new_name = self.ui.prompt_for_text(
+            f"New name (leave empty to keep '{name}')", default=""
+        )
+        if new_name and new_name != name:
+            if new_name in self.config.servers and new_name != name:
+                if not self.ui.confirm_replace_server(new_name):
+                    return
+            del self.config.servers[name]
+            name = new_name
+
+        self.config.servers[name] = server
+        self.config.save_servers(self.config.servers, self.config.active_server)
+        self.ui.show_success(f"Server '{name}' updated successfully!")
+
+    def _tui_delete_server(self) -> None:
+        """Delete a server via TUI."""
+        servers = self.config.list_servers()
+        if not servers:
+            self.ui.show_warning("No servers configured.")
+            return
+
+        self.ui.console.print("\n[bold]🗑️ Delete server[/bold]")
+        selected = self.ui.select_server_from_list(servers, "Select server to delete")
+        if not selected:
+            return
+
+        name = selected.get("name")
+
+        if name == self.config.active_server:
+            self.ui.show_error("Cannot delete the active server!")
+            return
+
+        if self.ui.confirm_action(f"Delete server '{name}'?"):
+            if self.config.remove_server(name):
+                self.ui.show_success(f"Server '{name}' deleted successfully!")
+            else:
+                self.ui.show_error(f"Failed to delete server '{name}'")
+
+    def _tui_set_active(self) -> None:
+        """Set the active server via TUI."""
+        servers = self.config.list_servers()
+        if not servers:
+            self.ui.show_warning("No servers configured.")
+            return
+
+        self.ui.console.print("\n[bold]⭐ Set active server[/bold]")
+        selected = self.ui.select_server_from_list(
+            servers, "Select server to set as active"
+        )
+        if not selected:
+            return
+
+        name = selected.get("name")
+        if name == self.config.active_server:
+            self.ui.show_warning(f"Server '{name}' is already active!")
+            return
+
+        if self.config.set_active_server(name):
+            self.ui.show_success(f"Server '{name}' is now active!")
+        else:
+            self.ui.show_error(f"Failed to set '{name}' as active!")
+
+    def _tui_list_servers(self) -> None:
+        """List all servers via TUI."""
+        servers = self.config.list_servers()
+        if not servers:
+            self.ui.show_warning("No servers configured.")
+            return
+
+        self.ui.console.print("\n[bold]📋 Configured servers[/bold]")
+        self.ui.show_servers_table(servers, self.config.active_server or "")
+
+    def list_servers(self) -> None:
+        """Display all configured servers."""
+        self.config.load_servers()
+        servers = self.config.list_servers()
+
+        if not servers:
+            self.ui.console.print(
+                "[dim]No servers configured. Run 'outlinecli setup' to add one.[/dim]"
+            )
+            return
+
+        self.ui.show_servers_table(servers, self.config.active_server or "")
+
+    def switch_server(self, server_name: str) -> bool:
+        """Switch to a different server.
+
+        Args:
+            server_name: Name of the server to switch to.
+
+        Returns:
+            bool: True if switch was successful, False otherwise.
+        """
+        self.config.load_servers()
+
+        if server_name not in self.config.servers:
+            self.ui.show_error(f"Server '{server_name}' not found!")
+            return False
+
+        if self.config.set_active_server(server_name):
+            server = self.config.get_server(server_name)
+            self.ui.show_success(f"Switched to server '{server_name}'")
+            self.ui.show_config_status(True, server.get("url", ""), server_name)
+            return True
+
+        self.ui.show_error(f"Failed to switch to server '{server_name}'")
+        return False
+
+    def get_active_server_name(self) -> Optional[str]:
+        """Get the name of the currently active server.
+
+        Returns:
+            Active server name or None.
+        """
+        self.config.load_servers()
+        return self.config.active_server
 
     def list_documents(self, limit: int = 25):
         """Retrieve and display a list of documents from Outline.
@@ -688,7 +911,9 @@ class OutlineApp:
                         self.quick_search_and_view(query)
                 elif choice == "7":
                     self.ui.show_config_status(
-                        self.config.is_configured(), self.config.base_url
+                        self.config.is_configured(),
+                        self.config.base_url,
+                        self.config.active_server,
                     )
                 elif choice == "8":
                     self.ui.show_success("Goodbye!")
@@ -712,9 +937,24 @@ def cli():
 
 @cli.command()
 def setup():
-    """Set up the Outline client configuration."""
+    """Manage Outline server configurations via interactive TUI."""
     app = OutlineApp()
     app.setup_configuration()
+
+
+@cli.command()
+@click.argument("server_name", required=False)
+def switch(server_name):
+    """Switch between configured Outline servers.
+
+    If SERVER_NAME is provided, switch to that server.
+    If not provided, list all servers with current active highlighted.
+    """
+    app = OutlineApp()
+    if server_name:
+        app.switch_server(server_name)
+    else:
+        app.list_servers()
 
 
 @cli.command()
@@ -802,8 +1042,15 @@ def delete(query, limit, force):
 
 
 @cli.command()
-def mcp():
-    """Start the MCP server for Outline integration."""
+@click.argument("server_name", required=False)
+def mcp(server_name):
+    """Start the MCP server for Outline integration.
+
+    If SERVER_NAME is provided, use that specific server.
+    Otherwise, use the current active server.
+    """
+    if server_name:
+        os.environ["OUTLINE_SERVER_NAME"] = server_name
     from .mcp_server import main as mcp_main
 
     mcp_main()

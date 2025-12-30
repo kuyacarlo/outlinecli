@@ -335,18 +335,159 @@ A beautiful terminal client for managing your Outline documents
 
         return results
 
-    def show_config_status(self, configured: bool, base_url: str):
-        """Show configuration status."""
+    def show_config_status(
+        self, configured: bool, base_url: str, server_name: Optional[str] = None
+    ):
+        """Show configuration status.
+
+        Args:
+            configured: Whether the client is configured.
+            base_url: The base URL of the Outline server.
+            server_name: Optional name of the active server.
+        """
         if configured:
             status = "[green]✓ Configured[/green]"
             url_text = f"URL: [cyan]{base_url}[/cyan]"
+            if server_name:
+                server_text = f"Server: [cyan]{server_name}[/cyan]"
+            else:
+                server_text = ""
         else:
             status = "[red]✗ Not configured[/red]"
             url_text = "[dim]No URL configured[/dim]"
+            server_text = ""
+
+        content = f"{status}\n{url_text}"
+        if server_text:
+            content += f"\n{server_text}"
 
         config_panel = Panel(
-            f"{status}\n{url_text}",
+            content,
             title="⚙️ Configuration",
             border_style=self.primary_color if configured else self.error_color,
         )
         self.console.print(config_panel)
+
+    def show_servers_table(self, servers: List[Dict], active_name: str) -> None:
+        """Display configured servers in a table with active indicator.
+
+        Args:
+            servers: List of server dicts with 'name', 'url', and 'is_active' keys.
+            active_name: Name of the active server.
+        """
+        if not servers:
+            self.console.print("[dim]No servers configured.[/dim]")
+            return
+
+        table = Table(
+            title="🖥️ Configured Servers",
+            show_header=True,
+            header_style="bold bright_blue",
+        )
+        table.add_column("Name", style="cyan", no_wrap=True)
+        table.add_column("URL", style="dim")
+        table.add_column("Status", style="green", justify="center")
+
+        for server in servers:
+            name = server.get("name", "Unknown")
+            url = server.get("url", "")
+            is_active = server.get("is_active", False)
+
+            if len(url) > 40:
+                url = url[:40] + "..."
+
+            if is_active:
+                status = "[green]● Active[/green]"
+            else:
+                status = "[dim]○ Inactive[/dim]"
+
+            table.add_row(name, url, status)
+
+        self.console.print(table)
+
+    def prompt_for_server_name(self, default: str = "default") -> str:
+        """Prompt user for server name.
+
+        Args:
+            default: Default server name.
+
+        Returns:
+            The server name entered by the user.
+        """
+        return Prompt.ask(
+            "Server name",
+            default=default,
+        )
+
+    def confirm_replace_server(self, name: str) -> bool:
+        """Ask user confirmation to replace existing server.
+
+        Args:
+            name: Name of the server to replace.
+
+        Returns:
+            True if user confirms replacement, False otherwise.
+        """
+        return Confirm.ask(
+            f"Server '[cyan]{name}[/cyan]' already exists. Replace it?",
+            default=False,
+        )
+
+    def confirm_set_active(self, name: str) -> bool:
+        """Ask if server should be set as active.
+
+        Args:
+            name: Name of the server.
+
+        Returns:
+            True if user wants to set as active, False otherwise.
+        """
+        return Confirm.ask(
+            f"Set '[cyan]{name}[/cyan]' as active server?",
+            default=True,
+        )
+
+    def select_server_from_list(
+        self, servers: List[Dict], prompt: str = "Select a server"
+    ) -> Optional[Dict]:
+        """Allow user to select a server from a numbered list.
+
+        Args:
+            servers: List of server dicts with 'name' and 'url' keys.
+            prompt: Prompt text to display.
+
+        Returns:
+            Selected server dict or None.
+        """
+        if not servers:
+            self.console.print("[dim]No servers available to select.[/dim]")
+            return None
+
+        if len(servers) == 1:
+            return servers[0]
+
+        self.console.print(f"\n[bold]{prompt}:[/bold]")
+        for i, server in enumerate(servers, 1):
+            name = server.get("name", "Unknown")
+            url = server.get("url", "")
+            if len(url) > 50:
+                url = url[:50] + "..."
+            self.console.print(f"  {i}. [cyan]{name}[/cyan] [dim]({url})[/dim]")
+
+        while True:
+            try:
+                choice = self.prompt_for_text(f"Enter choice (1-{len(servers)})")
+                if choice.lower() in ["q", "quit", "exit"]:
+                    return None
+
+                choice_num = int(choice)
+                if 1 <= choice_num <= len(servers):
+                    return servers[choice_num - 1]
+                else:
+                    self.show_warning(
+                        f"Please enter a number between 1 and {len(servers)}"
+                    )
+            except ValueError:
+                self.show_warning("Please enter a valid number")
+            except KeyboardInterrupt:
+                return None
