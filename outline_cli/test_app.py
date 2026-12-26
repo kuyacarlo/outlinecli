@@ -1,71 +1,36 @@
-"""Test script to verify the Outline client functionality."""
+"""Smoke tests for the Outline CLI components."""
 
-import sys
-import os
+import unittest
 
-
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-try:
-    from config import Config
-    from outline_client import OutlineClient
-    from ui import OutlineUI
-    from markdown_renderer import MarkdownRenderer
-
-    print("✓ All modules imported successfully")
-except ImportError as e:
-    print(f"✗ Import error: {e}")
-    sys.exit(1)
+from outline_cli.config import Config
+from outline_cli.markdown_renderer import MarkdownRenderer
+from outline_cli.outline_client import OutlineClient
+from outline_cli.ui import OutlineUI
 
 
-print("\nTesting configuration...")
-config = Config()
-print(f"Default base URL: {config.base_url}")
-print(f"Config directory: {config.config_dir}")
-print(f"Config file: {config.config_file}")
+class OutlineCliSmokeTests(unittest.TestCase):
+    def test_mcp_server_imports(self):
+        from outline_cli.mcp_server import mcp
 
+        self.assertIsNotNone(mcp)
 
-print("\nTesting UI components...")
-ui = OutlineUI()
-print("✓ UI initialized successfully")
+    def test_config_initializes(self):
+        config = Config()
 
+        self.assertIsNotNone(config.config_dir)
+        self.assertIsNotNone(config.config_file)
 
-print("\nTesting markdown renderer...")
-renderer = MarkdownRenderer()
-test_markdown = """
+    def test_ui_initializes(self):
+        self.assertIsInstance(OutlineUI(), OutlineUI)
 
+    def test_markdown_renderer_renders_content(self):
+        from rich.markdown import Markdown
 
-This is a **test** document with *markdown* formatting.
+        rendered = MarkdownRenderer().render_outline_content("**Outline**")
 
+        self.assertIsInstance(rendered, Markdown)
 
+    def test_client_initializes(self):
+        client = OutlineClient(Config())
 
-- Lists
-- **Bold text**
-- *Italic text*
-- `Code snippets`
-
-```python
-def hello():
-    print("Hello, Outline!")
-```
-"""
-
-try:
-    rendered = renderer.render_outline_content(test_markdown)
-    print("✓ Markdown rendering works")
-except Exception as e:
-    print(f"✗ Markdown rendering failed: {e}")
-
-
-print("\nTesting client initialization...")
-try:
-    client = OutlineClient(config)
-    print("✓ Client initialized successfully")
-except Exception as e:
-    print(f"✗ Client initialization failed: {e}")
-
-print("\n✓ All basic tests passed!")
-print("\nTo run the application:")
-print("1. Install dependencies: pip install -r requirements.txt")
-print("2. Run setup: python main.py setup")
-print("3. Start interactive mode: python main.py interactive")
+        self.assertIsNotNone(client.session)

@@ -2,7 +2,7 @@
 
 A powerful terminal client for [Outline](https://www.getoutline.com/) that brings your knowledge base to your command line.
 
-![Python Version](https://img.shields.io/badge/python-3.8+-blue.svg)
+![Python Version](https://img.shields.io/badge/python-3.10+-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
 > **Disclaimer**: This project is not affiliated with, endorsed by, or connected to Outline in any way. This is an independent open-source project.
@@ -32,7 +32,7 @@ pip install .
 
 ### Dependencies
 
-The tool requires Python 3.8+ and automatically installs these dependencies:
+The tool requires Python 3.10+ and automatically installs these dependencies:
 - `requests` - HTTP client for API calls
 - `rich` - Beautiful terminal output
 - `click` - Command line interface framework
@@ -45,7 +45,7 @@ The tool requires Python 3.8+ and automatically installs these dependencies:
 ### First Time Setup
 
 ```bash
-outlinecli setup
+outline setup
 ```
 
 This will prompt you for:
@@ -55,7 +55,7 @@ This will prompt you for:
 ### Interactive Mode
 
 ```bash
-outlinecli interactive
+outline interactive
 ```
 
 Launch a user-friendly menu interface for all operations.
@@ -66,39 +66,39 @@ Launch a user-friendly menu interface for all operations.
 
 ```bash
 # List recent documents
-outlinecli list --limit 50
+outline list --limit 50
 
 # Search documents
-outlinecli search "query"
+outline search "query"
 
 # Quick search and view by title
-outlinecli quick "my document title"
+outline quick "my document title"
 
 # View a document (by ID or search)
-outlinecli show "document-id-or-query"
+outline show "document-id-or-query"
 
 # Edit a document
-outlinecli edit "document-id-or-query"
+outline edit "document-id-or-query"
 
 # Delete a document (with confirmation)
-outlinecli delete "document-id-or-query"
+outline delete "document-id-or-query"
 ```
 
 #### Collections
 
 ```bash
 # List all collections
-outlinecli collections
+outline collections
 ```
 
 #### Notes
 
 ```bash
 # Create a quick note
-outlinecli note --title "My Note" --content "Note content"
+outline note --title "My Note" --content "Note content"
 
 # Create a note with vim editor
-outlinecli vimnote
+outline vimnote
 ```
 
 ### MCP Server (AI Integration)
@@ -108,7 +108,7 @@ Outline CLI includes an MCP (Model Context Protocol) server that allows AI assis
 #### Start MCP Server
 
 ```bash
-outlinecli mcp
+outline mcp
 ```
 
 #### Add to Claude Desktop/Claude Code
@@ -116,7 +116,7 @@ outlinecli mcp
 To use this MCP server with Claude Desktop or Claude Code:
 
 ```bash
-claude mcp add --transport stdio outline -- /path/to/source/outlinecli/.venv/bin/outlinecli mcp
+claude mcp add --transport stdio outline -- /path/to/source/outlinecli/.venv/bin/outline mcp
 ```
 
 #### Available MCP Tools
@@ -173,7 +173,7 @@ Outline CLI supports managing multiple Outline servers from a single installatio
 All server management is done through the interactive `setup` command:
 
 ```bash
-outlinecli setup
+outline setup
 ```
 
 The TUI (Terminal User Interface) provides the following options:
@@ -188,13 +188,13 @@ The TUI (Terminal User Interface) provides the following options:
 
 ```bash
 # List all configured servers (shows active server)
-outlinecli switch
+outline switch
 
 # Switch to a specific server
-outlinecli switch production
+outline switch production
 
 # Quick switch and verify
-outlinecli switch staging && outlinecli collections
+outline switch staging && outline collections
 ```
 
 ### MCP Server with Multi-Server Support
@@ -203,20 +203,20 @@ The MCP server supports two modes of operation:
 
 **1. Active Server Mode (Default)**
 ```bash
-# MCP follows the current active server set by 'outlinecli switch'
-outlinecli mcp
+# MCP follows the current active server set by 'outline switch'
+outline mcp
 
 # Claude Desktop configuration (follows switch)
-claude mcp add --transport stdio outline -- /path/to/outlinecli mcp
+claude mcp add --transport stdio outline -- /path/to/outline mcp
 ```
 
 **2. Forced Server Mode**
 ```bash
 # Force MCP to use a specific server (overrides active)
-outlinecli mcp staging
+outline mcp staging
 
 # Claude Desktop configuration (locked to staging)
-claude mcp add --transport stdio outline-staging -- /path/to/outlinecli mcp staging
+claude mcp add --transport stdio outline-staging -- /path/to/outline mcp staging
 ```
 
 **Important**: MCP cannot change servers itself. It either follows the active server or uses the server specified at startup. This prevents AI assistants from accidentally switching contexts.
@@ -286,35 +286,35 @@ OUTLINE_API_KEY=your-api-key
 
 ```bash
 # Search for documents
-outlinecli search "project planning"
+outline search "project planning"
 
 # View specific document
-outlinecli show "doc-id-here"
+outline show "doc-id-here"
 
 # Edit document
-outlinecli edit "doc-id-here"
+outline edit "doc-id-here"
 
 # Or use quick title search
-outlinecli quick "meeting notes"
+outline quick "meeting notes"
 ```
 
 ### Create New Documents
 
 ```bash
 # Quick note creation
-outlinecli note --title "Meeting Notes" --content "## Team Meeting
+outline note --title "Meeting Notes" --content "## Team Meeting
 
 - Discussed project timeline
 - Decided on next steps
 - Action items assigned"
 
 # Or use vim for complex documents
-outlinecli vimnote
+outline vimnote
 ```
 
 ## Tips
 
-- Use `outlinecli quick` for fast document access by title
+- Use `outline quick` for fast document access by title
 - The interactive mode is great for exploring your knowledge base
 - Document IDs work with all commands for direct access
 - Search results show ranking quality (●●●●● = Excellent match)
@@ -330,7 +330,7 @@ outlinecli vimnote
 
 ### Common Issues
 
-- **"Not configured"**: Run `outlinecli setup` first
+- **"Not configured"**: Run `outline setup` first
 - **"API request failed"**: Check your network connection and credentials
 - **Editor not found**: Set the `EDITOR` environment variable
 

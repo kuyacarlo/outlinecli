@@ -12,7 +12,7 @@ mcp = FastMCP("Outline CLI MCP Server")
 def _get_client() -> OutlineClient:
     """Create and return an authenticated Outline client.
 
-    Uses OUTLINE_SERVER_NAME environment variable if set by 'outlinecli mcp servername'.
+    Uses OUTLINE_SERVER_NAME environment variable if set by 'outline mcp servername'.
     Otherwise uses the active server from configuration.
 
     Returns:
@@ -31,7 +31,7 @@ def _get_client() -> OutlineClient:
 
     if not config.is_configured():
         raise Exception(
-            "Outline client is not configured. Please run 'outlinecli setup' first."
+            "Outline client is not configured. Please run 'outline setup' first."
         )
 
     return OutlineClient(config)

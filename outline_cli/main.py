@@ -252,7 +252,7 @@ class OutlineApp:
 
         if not servers:
             self.ui.console.print(
-                "[dim]No servers configured. Run 'outlinecli setup' to add one.[/dim]"
+                "[dim]No servers configured. Run 'outline setup' to add one.[/dim]"
             )
             return
 
