@@ -2,7 +2,7 @@
 
 A powerful terminal client for [Outline](https://www.getoutline.com/) that brings your knowledge base to your command line.
 
-![Python Version](https://img.shields.io/badge/python-3.8+-blue.svg)
+![Python Version](https://img.shields.io/badge/python-3.10+-blue.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
 > **Disclaimer**: This project is not affiliated with, endorsed by, or connected to Outline in any way. This is an independent open-source project.
@@ -32,7 +32,7 @@ pip install .
 
 ### Dependencies
 
-The tool requires Python 3.8+ and automatically installs these dependencies:
+The tool requires Python 3.10+ and automatically installs these dependencies:
 - `requests` - HTTP client for API calls
 - `rich` - Beautiful terminal output
 - `click` - Command line interface framework
@@ -45,7 +45,7 @@ The tool requires Python 3.8+ and automatically installs these dependencies:
 ### First Time Setup
 
 ```bash
-outline setup
+outlinecli setup
 ```
 
 This will prompt you for:
@@ -55,7 +55,7 @@ This will prompt you for:
 ### Interactive Mode
 
 ```bash
-outline interactive
+outlinecli interactive
 ```
 
 Launch a user-friendly menu interface for all operations.
@@ -66,40 +66,103 @@ Launch a user-friendly menu interface for all operations.
 
 ```bash
 # List recent documents
-outline list --limit 50
+outlinecli list --limit 50
 
 # Search documents
-outline search "query"
+outlinecli search "query"
 
 # Quick search and view by title
-outline quick "my document title"
+outlinecli quick "my document title"
 
 # View a document (by ID or search)
-outline show "document-id-or-query"
+outlinecli show "document-id-or-query"
 
 # Edit a document
-outline edit "document-id-or-query"
+outlinecli edit "document-id-or-query"
 
 # Delete a document (with confirmation)
-outline delete "document-id-or-query"
+outlinecli delete "document-id-or-query"
 ```
 
 #### Collections
 
 ```bash
 # List all collections
-outline collections
+outlinecli collections
 ```
 
 #### Notes
 
 ```bash
 # Create a quick note
-outline note --title "My Note" --content "Note content"
+outlinecli note --title "My Note" --content "Note content"
 
 # Create a note with vim editor
-outline vimnote
+outlinecli vimnote
 ```
+
+### MCP Server (AI Integration)
+
+Outline CLI includes an MCP (Model Context Protocol) server that allows AI assistants like Claude to interact with your Outline knowledge base.
+
+#### Start MCP Server
+
+```bash
+outlinecli mcp
+```
+
+#### Add to Claude Desktop/Claude Code
+
+To use this MCP server with Claude Desktop or Claude Code:
+
+```bash
+claude mcp add --transport stdio outline -- /path/to/source/outlinecli/.venv/bin/outlinecli mcp
+```
+
+#### Available MCP Tools
+
+**Document Reading** (Token-efficient):
+
+| Tool | Description |
+|------|-------------|
+| `list_titles_only` | List documents with id, title, and updatedAt only |
+| `list_collections` | List all collections with id, name, description, and documentCount |
+| `search_titles` | Search in document titles only |
+| `flex_search` | Search by keywords in titles (mode: "or" or "and") |
+| `search_documents` | Full-text search with relevance ranking |
+| `get_document_meta` | Get document metadata without content text |
+| `get_document_content` | Get document content text only (no metadata) |
+| `get_document_preview` | Get first N characters of document content |
+| `get_document` | Get complete document with text |
+| `search_in_document` | Search keywords in a document, return excerpts with context |
+
+**Document Modification** (Precise edits without full content transfer):
+
+| Tool | Description |
+|------|-------------|
+| `insert_after` | Insert text after a specific string |
+| `insert_before` | Insert text before a specific string |
+| `replace_text` | Replace specific or all occurrences of a string |
+| `delete_between` | Delete text between two markers |
+| `append` | Add text to the end of a document |
+| `prepend` | Add text to the beginning of a document |
+| `update_document` | Replace entire document content |
+
+**Document Management**:
+
+| Tool | Description |
+|------|-------------|
+| `create_document` | Create a new document |
+| `create_subdocument` | Create a subdocument under a parent document |
+| `delete_document` | Delete a document (accepts ID or search query) |
+
+**Server & Metadata**:
+
+| Tool | Description |
+|------|-------------|
+| `get_domain` | Get the configured Outline domain URL |
+| `get_collection` | Get collection details |
+| `get_server_info` | Get information about the currently active server (name, domain) |
 
 ## Multi-Server Support
 
@@ -110,7 +173,7 @@ Outline CLI supports managing multiple Outline servers from a single installatio
 All server management is done through the interactive `setup` command:
 
 ```bash
-outline setup
+outlinecli setup
 ```
 
 The TUI (Terminal User Interface) provides the following options:
@@ -125,14 +188,38 @@ The TUI (Terminal User Interface) provides the following options:
 
 ```bash
 # List all configured servers (shows active server)
-outline switch
+outlinecli switch
 
 # Switch to a specific server
-outline switch production
+outlinecli switch production
 
 # Quick switch and verify
-outline switch staging && outline collections
+outlinecli switch staging && outlinecli collections
 ```
+
+### MCP Server with Multi-Server Support
+
+The MCP server supports two modes of operation:
+
+**1. Active Server Mode (Default)**
+```bash
+# MCP follows the current active server set by 'outlinecli switch'
+outlinecli mcp
+
+# Claude Desktop configuration (follows switch)
+claude mcp add --transport stdio outline -- /path/to/outlinecli mcp
+```
+
+**2. Forced Server Mode**
+```bash
+# Force MCP to use a specific server (overrides active)
+outlinecli mcp staging
+
+# Claude Desktop configuration (locked to staging)
+claude mcp add --transport stdio outline-staging -- /path/to/outlinecli mcp staging
+```
+
+**Important**: MCP cannot change servers itself. It either follows the active server or uses the server specified at startup. This prevents AI assistants from accidentally switching contexts.
 
 ### Configuration File
 
@@ -199,35 +286,35 @@ OUTLINE_API_KEY=your-api-key
 
 ```bash
 # Search for documents
-outline search "project planning"
+outlinecli search "project planning"
 
 # View specific document
-outline show "doc-id-here"
+outlinecli show "doc-id-here"
 
 # Edit document
-outline edit "doc-id-here"
+outlinecli edit "doc-id-here"
 
 # Or use quick title search
-outline quick "meeting notes"
+outlinecli quick "meeting notes"
 ```
 
 ### Create New Documents
 
 ```bash
 # Quick note creation
-outline note --title "Meeting Notes" --content "## Team Meeting
+outlinecli note --title "Meeting Notes" --content "## Team Meeting
 
 - Discussed project timeline
 - Decided on next steps
 - Action items assigned"
 
 # Or use vim for complex documents
-outline vimnote
+outlinecli vimnote
 ```
 
 ## Tips
 
-- Use `outline quick` for fast document access by title
+- Use `outlinecli quick` for fast document access by title
 - The interactive mode is great for exploring your knowledge base
 - Document IDs work with all commands for direct access
 - Search results show ranking quality (●●●●● = Excellent match)
@@ -243,7 +330,7 @@ outline vimnote
 
 ### Common Issues
 
-- **"Not configured"**: Run `outline setup` first
+- **"Not configured"**: Run `outlinecli setup` first
 - **"API request failed"**: Check your network connection and credentials
 - **Editor not found**: Set the `EDITOR` environment variable
 
@@ -256,22 +343,6 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 3. Commit your changes (`git commit -m 'Add amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
-
-### Development and Packaging
-
-Install the package and development tools, then run the project checks:
-
-```bash
-python -m pip install -e .
-python -m pip install -r requirements-dev.txt
-pre-commit install
-make test
-make build
-```
-
-Run `make clean` to remove generated build and test files. Fedora COPR source
-package generation is configured in `.copr/Makefile` and `outline-cli.spec`;
-run `make -C .copr srpm` with `rpmbuild` installed to create a source RPM.
 
 ## License
 
