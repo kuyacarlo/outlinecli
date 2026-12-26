@@ -20,7 +20,7 @@ setup(
     ],
     entry_points={
         "console_scripts": [
-            "outline=main:cli",
+            "outline=outline_cli.main:cli",
         ],
     },
     python_requires=">=3.10",
