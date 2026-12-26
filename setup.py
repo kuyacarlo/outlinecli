@@ -16,11 +16,11 @@ setup(
         "python-dotenv>=1.0.0",
         "markdown>=3.5.2",
         "click>=8.1.7",
-        "mcp>=0.9.0",
+        "mcp>=0.9.0,<2",
     ],
     entry_points={
         "console_scripts": [
-            "outlinecli=outline_cli.main:cli",
+            "outline=outline_cli.main:cli",
         ],
     },
     python_requires=">=3.8",
