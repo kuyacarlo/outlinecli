@@ -32,6 +32,7 @@ outline-cli-*.tar.gz
 #   before PyInstaller builds the exe, so as to inject date/other infos into it.
 *.manifest
 *.spec
+!outline-cli.spec
 
 # Installer logs
 pip-log.txt
