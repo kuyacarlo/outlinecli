@@ -1,0 +1,21 @@
+[project]
+name = "outlinecli"
+version = "0.1.0"
+description = "A powerful terminal client for Outline that brings your knowledge base to your command line."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "requests>=2.31.0",
+    "rich>=13.7.1",
+    "python-dotenv>=1.0.0",
+    "markdown>=3.5.2",
+    "click>=8.1.7",
+    "mcp>=0.9.0,<2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["outline_cli"]
