@@ -8,7 +8,7 @@ setup(
     description="A beautiful terminal client for Outline",
     author="Nils Begou",
     author_email="nils@begou.dev",
-    url="https://github.com/nilsbg/outline-cli",
+    url="https://github.com/kuyacarlo/outlinecli",
     packages=find_packages(),
     install_requires=[
         "requests>=2.31.0",
@@ -16,7 +16,6 @@ setup(
         "python-dotenv>=1.0.0",
         "markdown>=3.5.2",
         "click>=8.1.7",
-        "mcp>=0.9.0,<2",
     ],
     entry_points={
         "console_scripts": [

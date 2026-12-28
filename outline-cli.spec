@@ -10,7 +10,6 @@ BuildRequires:  python3-devel
 BuildRequires:  python3-setuptools
 BuildRequires:  python3dist(click)
 BuildRequires:  python3dist(markdown)
-BuildRequires:  python3dist(mcp)
 BuildRequires:  python3dist(python-dotenv)
 BuildRequires:  python3dist(requests)
 BuildRequires:  python3dist(rich)
