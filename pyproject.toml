@@ -1,20 +1,40 @@
 [project]
 name = "outlinecli"
-version = "0.1.0"
+version = "1.1.0"
 description = "A powerful terminal client for Outline that brings your knowledge base to your command line."
 readme = "README.md"
 requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Nils Begou" }]
+keywords = ["outline", "cli", "knowledge-base"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
 dependencies = [
     "requests>=2.31.0",
     "rich>=13.7.1",
     "python-dotenv>=1.0.0",
     "markdown>=3.5.2",
     "click>=8.1.7",
-    "mcp>=0.9.0,<2",
 ]
 
 [project.scripts]
 outline = "outline_cli.main:cli"
+
+[project.urls]
+Homepage = "https://github.com/kuyacarlo/outlinecli"
+Repository = "https://github.com/kuyacarlo/outlinecli"
+Issues = "https://github.com/kuyacarlo/outlinecli/issues"
 
 [build-system]
 requires = ["hatchling"]

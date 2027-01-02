@@ -1,16 +1,22 @@
 """Main Outline client application."""
 
-import click
+import json
 import os
-import tempfile
 import subprocess
+import tempfile
 from datetime import datetime
-from typing import Optional, Dict
+from typing import Any, Dict, Optional
+
+import click
 
 from .config import Config
 from .outline_client import OutlineClient
 from .ui import OutlineUI
 from .markdown_renderer import MarkdownRenderer
+
+
+def _print_json(value: Any) -> None:
+    click.echo(json.dumps(value, ensure_ascii=False))
 
 
 class OutlineApp:
@@ -23,19 +29,33 @@ class OutlineApp:
         self.ui = OutlineUI()
         self.renderer = MarkdownRenderer(self.ui.console)
 
-    def check_configuration(self) -> bool:
+    def check_configuration(self, json_output: bool = False) -> bool:
         """Verify the application has valid API credentials and configuration.
 
         Returns:
             bool: True if configuration is valid, False otherwise.
         """
         if not self.config.is_configured():
+            if json_output:
+                raise click.ClickException(
+                    "Outline client is not configured. Set OUTLINE_API_KEY and "
+                    "optionally OUTLINE_BASE_URL."
+                )
             self.ui.show_error("Outline client is not configured!")
             self.ui.console.print(
                 "\n[dim]Please run 'outline setup' to configure your client.[/dim]"
             )
             return False
         return True
+
+    def _handle_command_error(
+        self, message: str, error: Exception, json_output: bool
+    ) -> None:
+        if json_output:
+            if isinstance(error, click.ClickException):
+                raise error
+            raise click.ClickException(message) from error
+        self.ui.show_error(message)
 
     def setup_configuration(self) -> bool:
         """Configure Outline API credentials interactively via TUI.
@@ -291,45 +311,55 @@ class OutlineApp:
         self.config.load_servers()
         return self.config.active_server
 
-    def list_documents(self, limit: int = 25):
+    def list_documents(self, limit: int = 25, json_output: bool = False):
         """Retrieve and display a list of documents from Outline.
 
         Args:
             limit: Maximum number of documents to retrieve (default: 25).
         """
-        if not self.check_configuration():
+        if not self.check_configuration(json_output):
             return
 
         try:
             client = OutlineClient(self.config)
 
-            with self.ui.show_loading("Loading documents...") as progress:
-                task = progress.add_task("Fetching documents...", total=None)
+            if json_output:
                 documents = client.get_documents_list(limit=limit)
-                progress.update(task, completed=True)
-
-            self.ui.show_documents_table(documents)
+                _print_json(documents)
+            else:
+                with self.ui.show_loading("Loading documents...") as progress:
+                    task = progress.add_task("Fetching documents...", total=None)
+                    documents = client.get_documents_list(limit=limit)
+                    progress.update(task, completed=True)
+                self.ui.show_documents_table(documents)
 
         except Exception as e:
-            self.ui.show_error(f"Failed to load documents: {e}")
+            self._handle_command_error(
+                f"Failed to load documents: {e}", e, json_output
+            )
 
-    def list_collections(self):
+    def list_collections(self, json_output: bool = False):
         """List collections."""
-        if not self.check_configuration():
+        if not self.check_configuration(json_output):
             return
 
         try:
             client = OutlineClient(self.config)
 
-            with self.ui.show_loading("Loading collections...") as progress:
-                task = progress.add_task("Fetching collections...", total=None)
+            if json_output:
                 collections = client.get_collections_list()
-                progress.update(task, completed=True)
-
-            self.ui.show_collections_table(collections)
+                _print_json(collections)
+            else:
+                with self.ui.show_loading("Loading collections...") as progress:
+                    task = progress.add_task("Fetching collections...", total=None)
+                    collections = client.get_collections_list()
+                    progress.update(task, completed=True)
+                self.ui.show_collections_table(collections)
 
         except Exception as e:
-            self.ui.show_error(f"Failed to load collections: {e}")
+            self._handle_command_error(
+                f"Failed to load collections: {e}", e, json_output
+            )
 
     def show_document(self, document_id: str):
         """Show a specific document."""
@@ -349,23 +379,28 @@ class OutlineApp:
         except Exception as e:
             self.ui.show_error(f"Failed to load document: {e}")
 
-    def search_documents(self, query: str, limit: int = 25):
+    def search_documents(
+        self, query: str, limit: int = 25, json_output: bool = False
+    ):
         """Search for documents."""
-        if not self.check_configuration():
+        if not self.check_configuration(json_output):
             return
 
         try:
             client = OutlineClient(self.config)
 
-            with self.ui.show_loading("Searching...") as progress:
-                task = progress.add_task(f"Searching for '{query}'...", total=None)
+            if json_output:
                 results = client.search_documents(query, limit)
-                progress.update(task, completed=True)
-
-            self.ui.show_search_results(query, results)
+                _print_json(results)
+            else:
+                with self.ui.show_loading("Searching...") as progress:
+                    task = progress.add_task(f"Searching for '{query}'...", total=None)
+                    results = client.search_documents(query, limit)
+                    progress.update(task, completed=True)
+                self.ui.show_search_results(query, results)
 
         except Exception as e:
-            self.ui.show_error(f"Search failed: {e}")
+            self._handle_command_error(f"Search failed: {e}", e, json_output)
 
     def quick_search_and_view(self, title_query: str):
         """Quick search by title and view document."""
@@ -427,13 +462,32 @@ class OutlineApp:
         except Exception as e:
             self.ui.show_error(f"Failed to load document: {e}")
 
-    def search_and_show(self, query: str, limit: int = 10):
+    def search_and_show(
+        self, query: str, limit: int = 10, json_output: bool = False
+    ):
         """Search for documents and show with selection if multiple results."""
-        if not self.check_configuration():
+        if not self.check_configuration(json_output):
             return
 
         try:
             client = OutlineClient(self.config)
+
+            if json_output:
+                try:
+                    document = client.get_document(query)
+                except Exception:
+                    results = client.search_documents(query, limit)
+                    if not results:
+                        raise click.ClickException(
+                            f"No documents found for '{query}'."
+                        )
+                    if len(results) > 1:
+                        raise click.ClickException(
+                            "Query matched multiple documents; use a document ID."
+                        )
+                    document = client.get_document(results[0]["id"])
+                _print_json(document)
+                return
 
             try:
                 document = client.get_document(query)
@@ -474,7 +528,7 @@ class OutlineApp:
                 self.show_document_content(doc["id"])
 
         except Exception as e:
-            self.ui.show_error(f"Search failed: {e}")
+            self._handle_command_error(f"Search failed: {e}", e, json_output)
 
     def edit_document(self, query: str, limit: int = 10):
         """Edit a document by ID or search query with selection."""
@@ -716,13 +770,36 @@ class OutlineApp:
                 except Exception:
                     pass
 
-    def delete_document(self, query: str, limit: int = 10, force: bool = False):
+    def delete_document(
+        self,
+        query: str,
+        limit: int = 10,
+        force: bool = False,
+        json_output: bool = False,
+    ):
         """Delete a document by ID or search query with selection."""
-        if not self.check_configuration():
+        if json_output and not force:
+            raise click.ClickException(
+                "JSON mode requires --force to delete without confirmation."
+            )
+        if not self.check_configuration(json_output):
             return
 
         try:
             client = OutlineClient(self.config)
+            if json_output:
+                document = client.get_document(query)
+                document_id = document["id"]
+                client.delete_document(document_id)
+                _print_json(
+                    {
+                        "deleted": True,
+                        "id": document_id,
+                        "title": document.get("title", "Untitled"),
+                    }
+                )
+                return
+
             document_id = None
             document = None
 
@@ -815,16 +892,26 @@ class OutlineApp:
             )
 
         except Exception as e:
-            self.ui.show_error(f"Delete failed: {e}")
+            self._handle_command_error(f"Delete failed: {e}", e, json_output)
 
     def create_quick_note(
         self,
         title: Optional[str] = None,
         content: Optional[str] = None,
         collection_id: Optional[str] = None,
+        json_output: bool = False,
     ):
         """Create a quick note."""
-        if not self.check_configuration():
+        if json_output and (
+            title is None
+            or not title.strip()
+            or content is None
+            or not content.strip()
+        ):
+            raise click.ClickException(
+                "JSON mode requires non-empty --title and --content."
+            )
+        if not self.check_configuration(json_output):
             return
 
         if not title:
@@ -843,18 +930,28 @@ class OutlineApp:
         try:
             client = OutlineClient(self.config)
 
-            with self.ui.show_loading("Creating and publishing note...") as progress:
-                task = progress.add_task("Creating document...", total=None)
+            if json_output:
                 result = client.create_quick_note(title, content, collection_id)
-                progress.update(task, completed=True)
+                _print_json(result)
+            else:
+                with self.ui.show_loading(
+                    "Creating and publishing note..."
+                ) as progress:
+                    task = progress.add_task("Creating document...", total=None)
+                    result = client.create_quick_note(title, content, collection_id)
+                    progress.update(task, completed=True)
 
-            self.ui.show_success(f"Note '{title}' created and published successfully!")
-            doc_id = result.get("data", {}).get("id", "")
-            if doc_id:
-                self.ui.console.print(f"[dim]Document ID: {doc_id}[/dim]")
+                self.ui.show_success(
+                    f"Note '{title}' created and published successfully!"
+                )
+                doc_id = result.get("data", {}).get("id", "")
+                if doc_id:
+                    self.ui.console.print(f"[dim]Document ID: {doc_id}[/dim]")
 
         except Exception as e:
-            self.ui.show_error(f"Failed to create note: {e}")
+            self._handle_command_error(
+                f"Failed to create note: {e}", e, json_output
+            )
 
     def interactive_mode(self):
         """Run in interactive mode."""
@@ -966,45 +1063,50 @@ def interactive():
 
 @cli.command()
 @click.option("--limit", default=25, help="Number of documents to show")
-def list(limit):
+@click.option("--json", "json_output", is_flag=True, help="Output JSON to stdout")
+def list(limit, json_output):
     """List documents."""
     app = OutlineApp()
-    app.list_documents(limit)
+    app.list_documents(limit, json_output)
 
 
 @cli.command()
-def collections():
+@click.option("--json", "json_output", is_flag=True, help="Output JSON to stdout")
+def collections(json_output):
     """List collections."""
     app = OutlineApp()
-    app.list_collections()
+    app.list_collections(json_output)
 
 
 @cli.command()
 @click.argument("query")
 @click.option("--limit", default=25, help="Number of results to show")
-def search(query, limit):
+@click.option("--json", "json_output", is_flag=True, help="Output JSON to stdout")
+def search(query, limit, json_output):
     """Search for documents."""
     app = OutlineApp()
-    app.search_documents(query, limit)
+    app.search_documents(query, limit, json_output)
 
 
 @cli.command()
 @click.argument("query")
 @click.option("--limit", default=10, help="Number of search results to show")
-def show(query, limit):
+@click.option("--json", "json_output", is_flag=True, help="Output JSON to stdout")
+def show(query, limit, json_output):
     """Show a document by ID or search query with selection."""
     app = OutlineApp()
-    app.search_and_show(query, limit)
+    app.search_and_show(query, limit, json_output)
 
 
 @cli.command()
 @click.option("--title", help="Note title")
 @click.option("--content", help="Note content")
 @click.option("--collection", help="Collection ID")
-def note(title, content, collection):
+@click.option("--json", "json_output", is_flag=True, help="Output JSON to stdout")
+def note(title, content, collection, json_output):
     """Create a quick note."""
     app = OutlineApp()
-    app.create_quick_note(title, content, collection)
+    app.create_quick_note(title, content, collection, json_output)
 
 
 @cli.command()
@@ -1035,25 +1137,11 @@ def vimnote():
 @click.argument("query")
 @click.option("--limit", default=10, help="Number of search results to show")
 @click.option("--force", is_flag=True, help="Skip confirmation prompts")
-def delete(query, limit, force):
+@click.option("--json", "json_output", is_flag=True, help="Output JSON to stdout")
+def delete(query, limit, force, json_output):
     """Delete a document by ID or search query."""
     app = OutlineApp()
-    app.delete_document(query, limit, force)
-
-
-@cli.command()
-@click.argument("server_name", required=False)
-def mcp(server_name):
-    """Start the MCP server for Outline integration.
-
-    If SERVER_NAME is provided, use that specific server.
-    Otherwise, use the current active server.
-    """
-    if server_name:
-        os.environ["OUTLINE_SERVER_NAME"] = server_name
-    from .mcp_server import main as mcp_main
-
-    mcp_main()
+    app.delete_document(query, limit, force, json_output)
 
 
 if __name__ == "__main__":

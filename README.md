@@ -18,14 +18,20 @@ A powerful terminal client for [Outline](https://www.getoutline.com/) that bring
 - **Vim Integration**: Edit documents with your favorite editor
 - **Configuration Management**: Secure credential storage
 - **Interactive Mode**: User-friendly menu-driven interface
-- **MCP Support**: Model Context Protocol server for AI integration
+- **Automation Output**: JSON output and non-interactive command support
 
 ## Installation
 
-from source:
+After the first GitHub release publishes the package, install it from PyPI:
 
 ```bash
-git clone https://github.com/nils010485/outlinecli.git
+python -m pip install outlinecli
+```
+
+Or install the latest source:
+
+```bash
+git clone https://github.com/kuyacarlo/outlinecli.git
 cd outlinecli
 pip install .
 ```
@@ -38,7 +44,6 @@ The tool requires Python 3.10+ and automatically installs these dependencies:
 - `click` - Command line interface framework
 - `python-dotenv` - Environment variable management
 - `markdown` - Markdown processing
-- `mcp` - Model Context Protocol server
 
 ## Usage
 
@@ -62,20 +67,38 @@ Launch a user-friendly menu interface for all operations.
 
 ### Command Line Usage
 
+Set `OUTLINE_API_KEY` and optionally `OUTLINE_BASE_URL` to run commands without the
+interactive setup. `list`, `collections`, `search`, `show`, `note`, and `delete`
+support `--json`, which writes JSON to stdout and exits nonzero on errors:
+
+```bash
+export OUTLINE_API_KEY="your-api-key"
+export OUTLINE_BASE_URL="https://your-outline-instance.com"
+outline list --json
+outline collections --json
+outline search "project planning" --json
+outline show "document-id" --json
+outline delete "document-id" --force --json
+```
+
+JSON `show` requires a document ID or a query matching exactly one document. JSON
+`note` requires `--title` and `--content`; JSON `delete` requires a document ID and
+`--force`.
+
 #### Documents
 
 ```bash
-# List recent documents
-outline list --limit 50
+# List recent documents as JSON
+outline list --limit 50 --json
 
-# Search documents
-outline search "query"
+# Search documents as JSON
+outline search "query" --json
 
 # Quick search and view by title
 outline quick "my document title"
 
-# View a document (by ID or search)
-outline show "document-id-or-query"
+# View a document (by ID or a unique search result) as JSON
+outline show "document-id-or-query" --json
 
 # Edit a document
 outline edit "document-id-or-query"
@@ -94,75 +117,12 @@ outline collections
 #### Notes
 
 ```bash
-# Create a quick note
-outline note --title "My Note" --content "Note content"
+# Create a note and print the created document as JSON
+outline note --title "My Note" --content "Note content" --json
 
 # Create a note with vim editor
 outline vimnote
 ```
-
-### MCP Server (AI Integration)
-
-Outline CLI includes an MCP (Model Context Protocol) server that allows AI assistants like Claude to interact with your Outline knowledge base.
-
-#### Start MCP Server
-
-```bash
-outline mcp
-```
-
-#### Add to Claude Desktop/Claude Code
-
-To use this MCP server with Claude Desktop or Claude Code:
-
-```bash
-claude mcp add --transport stdio outline -- /path/to/source/outlinecli/.venv/bin/outline mcp
-```
-
-#### Available MCP Tools
-
-**Document Reading** (Token-efficient):
-
-| Tool | Description |
-|------|-------------|
-| `list_titles_only` | List documents with id, title, and updatedAt only |
-| `list_collections` | List all collections with id, name, description, and documentCount |
-| `search_titles` | Search in document titles only |
-| `flex_search` | Search by keywords in titles (mode: "or" or "and") |
-| `search_documents` | Full-text search with relevance ranking |
-| `get_document_meta` | Get document metadata without content text |
-| `get_document_content` | Get document content text only (no metadata) |
-| `get_document_preview` | Get first N characters of document content |
-| `get_document` | Get complete document with text |
-| `search_in_document` | Search keywords in a document, return excerpts with context |
-
-**Document Modification** (Precise edits without full content transfer):
-
-| Tool | Description |
-|------|-------------|
-| `insert_after` | Insert text after a specific string |
-| `insert_before` | Insert text before a specific string |
-| `replace_text` | Replace specific or all occurrences of a string |
-| `delete_between` | Delete text between two markers |
-| `append` | Add text to the end of a document |
-| `prepend` | Add text to the beginning of a document |
-| `update_document` | Replace entire document content |
-
-**Document Management**:
-
-| Tool | Description |
-|------|-------------|
-| `create_document` | Create a new document |
-| `create_subdocument` | Create a subdocument under a parent document |
-| `delete_document` | Delete a document (accepts ID or search query) |
-
-**Server & Metadata**:
-
-| Tool | Description |
-|------|-------------|
-| `get_domain` | Get the configured Outline domain URL |
-| `get_collection` | Get collection details |
-| `get_server_info` | Get information about the currently active server (name, domain) |
 
 ## Multi-Server Support
 
@@ -196,30 +156,6 @@ outline switch production
 # Quick switch and verify
 outline switch staging && outline collections
 ```
-
-### MCP Server with Multi-Server Support
-
-The MCP server supports two modes of operation:
-
-**1. Active Server Mode (Default)**
-```bash
-# MCP follows the current active server set by 'outline switch'
-outline mcp
-
-# Claude Desktop configuration (follows switch)
-claude mcp add --transport stdio outline -- /path/to/outline mcp
-```
-
-**2. Forced Server Mode**
-```bash
-# Force MCP to use a specific server (overrides active)
-outline mcp staging
-
-# Claude Desktop configuration (locked to staging)
-claude mcp add --transport stdio outline-staging -- /path/to/outline mcp staging
-```
-
-**Important**: MCP cannot change servers itself. It either follows the active server or uses the server specified at startup. This prevents AI assistants from accidentally switching contexts.
 
 ### Configuration File
 
@@ -343,6 +279,14 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 3. Commit your changes (`git commit -m 'Add amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
+
+## Publishing
+
+PyPI releases are published from GitHub Releases after the release workflow builds
+the package, runs tests, and verifies the `outline` command. Configure a PyPI
+trusted publisher for this repository using workflow file `publish.yml` and the
+GitHub environment `pypi`; create release tags as `v<version>` to match
+`pyproject.toml`. No PyPI API token is stored in GitHub Actions.
 
 ## License
 
